@@ -2,10 +2,10 @@
 import { useState, useRef, useEffect } from "react";
 import { } from "react-icons";
 import { FaHome, FaChevronDown, FaCheck } from "react-icons/fa";
-import { useAuthContext } from "../../context/AuthContext";
+import { useShopContext } from "../../context/ShopContext";
 
 export default function SwitchShop({ shops }) {
-  const {setCurrentShop, currentShop} = useAuthContext()
+  const {setCurrentShop, currentShop} = useShopContext()
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   
@@ -28,7 +28,7 @@ export default function SwitchShop({ shops }) {
         </div>
         <div className="flex flex-col items-start">
           <span className="text-[10px] text-gray-400 leading-none">Current shop</span>
-          <span className="text-sm font-medium text-white leading-tight mt-0.5">
+          <span className="text-xs font-medium text-white leading-tight mt-0.5">
             {currentShop?.name}
           </span>
         </div>
@@ -57,8 +57,8 @@ export default function SwitchShop({ shops }) {
                   <FaHome size={14} className="text-blue-600" />
                 </div>
                 <div className="flex-1">
-                  <div className="text-sm font-medium text-white">{shop.name}</div>
-                  <div className="text-xs text-gray-400 mt-0.5">{shop.location}</div>
+                  <div className="text-xs font-medium text-white">{shop.name}</div>
+                  <div className="text-[10px] text-gray-400 mt-0.5">{shop.location}</div>
                 </div>
                 {isActive && <FaCheck size={14} className="text-green-500" />}
               </div>

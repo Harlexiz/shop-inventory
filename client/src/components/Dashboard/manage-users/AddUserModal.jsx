@@ -1,12 +1,14 @@
 import React, { use, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { FaUser } from 'react-icons/fa'
-import { useAuth } from '../../../hooks/authHooks';
-import { useAuthContext } from '../../../context/AuthContext';
+import { useRegister } from '../../../hooks/authHooks';
+
+import { createPortal } from 'react-dom';
+import { useShopContext } from '../../../context/ShopContext';
 
 export default function AddUserModal({ onClose }) {
 
-     const { shops} = useAuthContext()
+     const { shops} = useShopContext()
 
     const [admin, setAdmin] = useState(false);
     const { register, formState: { errors }, reset, handleSubmit } = useForm({
@@ -18,13 +20,19 @@ export default function AddUserModal({ onClose }) {
         setAdmin(prev => !prev);
     };
 
-    const { registerUser, isRegistering } = useAuth()
+
+
+    const {mutate, isPending} = useRegister()
     const submitUserRegistration = (formData) => {
         console.log({ ...formData, admin })
         const userData = {...formData, admin}
-        registerUser(userData)
+        mutate(userData, {
+            onSettled:()=>{
+                onClose()
+            }
+        })
     }
-    return (
+    return createPortal (
         <div className='fixed inset-0 bg-black/50 flex items-center justify-center z-1000 p-5'
             onClick={(e) => e.target === e.currentTarget && onClose()}>
             <div className='bg-white rounded-2xl w-full max-w-90 shadow-2xl overflow-hidden'>
@@ -80,9 +88,10 @@ export default function AddUserModal({ onClose }) {
                                 />
                                 {errors.email && <p className='text-[0.6rem] text-red-500'>Enter email</p>}
                             </div>
+                            {/*Select SHop */}
                             <div className=' '>
                                 <select className='text-xs w-full outline-0 border px-2 rounded-sm h-7' {...register('shop', {
-                                    required: true
+                                    
                                 })}>
                                     <option value="">Select shop</option>
                                   {shops?.allShops.map((eachShop)=>(
@@ -132,9 +141,9 @@ export default function AddUserModal({ onClose }) {
                         {/*Submit buttton */}
                         <div className=' flex justify-end mt-2 gap-1'>
                             <button className='px-2 py-1.5 border rounded-sm text-sm border-gray-100'>Cancel</button>
-                            <button disabled={isRegistering}
-                                className={`px-2 py-1.5 text-sm text-white bg-blue-500 rounded-sm hover:bg-blue-600 transition duration-300 ease-in cursor-pointer ${isRegistering ? 'cursor-not-allowed bg-blue-500/25' : ''}`}>
-                                {isRegistering ? 'Registering...' : 'Create User'}
+                            <button disabled={isPending}
+                                className={`px-2 py-1.5 text-sm text-white bg-blue-500 rounded-sm hover:bg-blue-600 transition duration-300 ease-in cursor-pointer ${isPending ? 'cursor-not-allowed bg-blue-500/25' : ''}`}>
+                                {isPending ? 'Registering...' : 'Create User'}
                             </button>
 
                         </div>
@@ -145,7 +154,7 @@ export default function AddUserModal({ onClose }) {
 
                 </div>
             </div>
-        </div>
+        </div> , document.body
     )
 
 }

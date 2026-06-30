@@ -1,24 +1,25 @@
-import { HiChevronRight } from "react-icons/hi";
-import { useAuthContext } from "../../../context/AuthContext";
 import { formatTimeAgo } from "../../../utils/formatTime";
 import { useRecentActivities } from "../../../hooks/stockHooks";
+import Loader from  '../../../utils/Loader.jsx'
+import { useCurrentUser } from "../../../hooks/authHooks.js";
+import { useShopContext } from "../../../context/ShopContext.jsx";
 
 
 const actionStyles = {
   restock: {
-    badge: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
-    qty: "text-emerald-600 font-semibold",
+    badge: "bg-emerald-500 text-white ",
+    qty: "text-emerald-500 font-semibold",
     dot: "bg-emerald-400",
   },
   sale: {
-    badge: "bg-sky-50 text-sky-700 ring-1 ring-sky-200",
-    qty: "text-sky-600 font-semibold",
+    badge: "bg-red-500 text-white",
+    qty: "text-red-500 font-semibold",
     dot: "bg-sky-400",
   },
 
   new: {                                          
-    badge: "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
-    qty: "text-blue-600 font-semibold",
+    badge: "bg-blue-500 text-white",
+    qty: "text-blue-500 font-semibold",
     dot: "bg-blue-400",
   },
   damage: {                                       
@@ -30,11 +31,16 @@ const actionStyles = {
 
 export default function RecentActivityTable() {
 
-  const { currentShop, user } = useAuthContext()
+
+  const {user} = useCurrentUser()
+  const {currentShop} = useShopContext()
+ 
 
 
 
   const { recentActivities, recentLoading, isError, error, refetch } = useRecentActivities({ currentShop: currentShop?._id })
+
+
 
   return (
 
@@ -58,10 +64,7 @@ export default function RecentActivityTable() {
             (
               <tr>
                 <td colSpan="5" className="px-5 py-12 text-center">
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="w-8 h-8 border-3 border-slate-200 border-t-slate-600 rounded-full animate-spin" />
-                    <p className="text-sm text-slate-500">Loading recent activities...</p>
-                  </div>
+                  <Loader />
                 </td>
               </tr>
             ) :
@@ -107,7 +110,7 @@ export default function RecentActivityTable() {
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-2.5">
                             {/* <span className={`w-2 h-2 rounded-full shrink-0 ${styles.dot}`} /> */}
-                            <span className="font-medium text-slate-700">{item.productId.productName}</span>
+                            <span className="font-medium text-slate-700 text-xs">{item?.productId?.productName}</span>
                           </div>
                         </td>
                         <td className="px-4 py-3.5">
@@ -115,8 +118,8 @@ export default function RecentActivityTable() {
                             {item.action}
                           </span>
                         </td>
-                        <td className={`px-4 py-3.5 text-sm ${styles.qty}`}>
-                          {`${item.action === 'restock' ? '+' : '-'}${item.quantity}`}
+                        <td className={`px-4 py-3.5 text-xs ${styles.qty}`}>
+                          {`${item.action === 'restock' || item.action === 'new' ? '+' : '-'}${item.quantity}`}
                         </td>
                         <td className="px-4 py-3.5 text-xs text-slate-400">{item.createdBy}</td>
                         <td className="px-4 py-3.5 text-right text-xs text-slate-400">
@@ -139,9 +142,9 @@ export default function RecentActivityTable() {
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className={`w-2 h-2 mt-0.5 rounded-full shrink-0 ${styles.dot}`} />
-                  <span className="font-medium text-slate-700 text-sm">{item.productId.productName}</span>
+                  <span className="font-medium text-slate-700 text-sm">{item.productId?.productName}</span>
                 </div>
-                <span className="text-xs text-slate-400 whitespace-nowrap">{/*item.time*/}date</span>
+                <span className="text-xs text-slate-400 whitespace-nowrap">{formatTimeAgo(item.createdAt)}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2 pl-4">
                 <span className={`text-xs px-2.5 py-0.5 rounded-full ${styles.badge}`}>{item.action}</span>

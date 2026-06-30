@@ -1,20 +1,16 @@
 import React, { useCallback, useState } from 'react'
 import { FaClipboardList, FaUser, FaTachometerAlt, FaEdit, FaPenSquare, FaBell, FaChevronLeft, FaXbox, FaClosedCaptioning, FaUsers } from 'react-icons/fa'
-import { Outlet, Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { FiLogOut } from 'react-icons/fi'
-import { IoClose } from 'react-icons/io5'
-import { FiBox } from "react-icons/fi";
+import { Outlet } from 'react-router-dom'
 import { IoAddCircleOutline } from "react-icons/io5"
 import { FaBoxes } from "react-icons/fa";
 import { FaHistory } from "react-icons/fa";
-import { MdAnalytics } from "react-icons/md";
 import SwitchShop from './SwitchShop'
-import { useAuthContext } from '../../context/AuthContext'
-
 import Header from './Header'
 import MobileSidebar from './MobileSidebar'
 import DesktopAside from './DesktopAside'
 import { HiUsers } from 'react-icons/hi'
+import { ErrorBoundary } from 'react-error-boundary'
+import { useCurrentUser, useLogout } from '../../hooks/authHooks'
 
 
 
@@ -45,11 +41,7 @@ const sideMenu = [
     link: "stock-history",
     icon: <FaHistory />
   },
-  {
-    title: "Analytics",
-    link: "analytics",
-    icon: <MdAnalytics />
-  },
+
 
 
   {
@@ -77,8 +69,8 @@ console.log("Oustie")
 
 
 export default function Landing() {
-  const { user } = useAuthContext()
-
+  const { user } = useCurrentUser()
+  const { logout, isLoggingOut } = useLogout()
   console.log("LAnding page rendered ", user)
 
   const [menuOpen, setMenuOpen] = useState(false)
@@ -87,22 +79,24 @@ export default function Landing() {
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
 
+  const userLogout = useCallback(() => logout(), [])
+
 
 
   return (
     <div className="bg-[#E8EAED] min-h-screen">
 
       {/* Desktop Aside */}
-     
-     <DesktopAside sideMenu = {sideMenu} />
+
+      <DesktopAside sideMenu={sideMenu} user={user} userLogout={userLogout} />
 
       {/*Mobile Aside */}
-      <MobileSidebar sideMenu={sideMenu} menuOpen={menuOpen} closeMenu={closeMenu} />
+      <MobileSidebar sideMenu={sideMenu} menuOpen={menuOpen} closeMenu={closeMenu} user={user} userLogout={userLogout} />
 
-     <Header  menuOpen={menuOpen} onToggle={toggleMenu} user = {user} />
+      <Header menuOpen={menuOpen} onToggle={toggleMenu} user={user} />
 
 
-     
+
       <main
         className="mt-[64px] md:fixed md:mt-0 bg-[#F7F8FA] rounded-xl overflow-y-auto p-6 "
         style={{
@@ -112,9 +106,17 @@ export default function Landing() {
           bottom: '16px',
         }}
       >
-        <Outlet />
-        
-      
+        <ErrorBoundary fallbackRender={({ error, resetErrorBoundary }) => (
+          <div className="p-6 text-center">
+            <p className="text-red-500">{error.message}</p>
+            <button onClick={resetErrorBoundary}>Try again</button>
+          </div>
+        )}>
+          <Outlet />
+        </ErrorBoundary>
+
+
+
       </main>
 
     </div>

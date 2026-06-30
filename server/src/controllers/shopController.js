@@ -37,20 +37,22 @@ export async function createShop(req, res) {
 
 
 export async function getStats(req, res) { // Midddleware will be protect and setShop
-   
+
     try {
+        console.log("We don dey get stats o....")
         const role = req.user.role
-        
+
         // Get shopid from middleware
         const selectedShop = req.shopId
 
-        
-         console.log("Trying to get Stats, selected shop is ", selectedShop)
+
+
 
         const stats = await productModel.aggregate([
             {
                 $match: { // Match products where shopId is the same as selectedShop
                     shopId: new mongoose.Types.ObjectId(selectedShop),
+                    isDeleted: { $ne: true },
 
                 }
             },
@@ -79,6 +81,9 @@ export async function getStats(req, res) { // Midddleware will be protect and se
             }
 
         ]);
+
+
+        console.log("Stats", stats)
         // if shop has no products yet
         const result = stats[0] ?? {
             totalProducts: 0,
@@ -92,6 +97,9 @@ export async function getStats(req, res) { // Midddleware will be protect and se
         return res.status(500).json({ message: "Server Error", error: error.message })
     }
 }
+
+
+
 
 
 

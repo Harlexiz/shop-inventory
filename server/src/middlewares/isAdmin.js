@@ -10,6 +10,7 @@ export const isAdmin = (req, res, next) => {
         if (role !== "admin") {
             return res.status(403).json({ message: "Access denied. Admins only." });
         }
+        console.log("Admin stage Passed")
         next()
     } catch (error) {
         res.status(500).json({

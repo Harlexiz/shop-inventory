@@ -1,7 +1,8 @@
 import express from 'express'
 import { protect } from '../middlewares/auth.js'
 import { setShop } from '../middlewares/setShop.js'
-import { addProduct, getAllProducts, searchProducts } from '../controllers/productController.js'
+import { addProduct, deleteProduct, editProduct, getAllProducts } from '../controllers/productController.js'
+import { isAdmin } from '../middlewares/isAdmin.js'
 
 const productRouter = express.Router()
 
@@ -22,10 +23,21 @@ productRouter.get('/all', protect, setShop, getAllProducts)
 
 
 
-//@method GET api/product/search
-// @desc Add product
-//@access Private 
 
-productRouter.get('/search', protect, setShop, searchProducts)
+
+//@mehthod PUT api/products/
+//@desc Edit product
+//@access Private
+
+productRouter.patch('/:productID', protect, setShop,  editProduct)
+
+//@mehthod DELETE api/products/
+//@desc Delete product
+//@access Private
+
+productRouter.delete('/:productID', protect, isAdmin, deleteProduct)
+
+
+
 
 export default productRouter

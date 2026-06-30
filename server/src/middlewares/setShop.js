@@ -8,9 +8,9 @@ export const setShop = async (req, res, next) => {
 
        
         // Get user role and shopId from isAuth middleware
+      
         const { role, shop } = req.user
-        console.log("Shop ID is ", shop)
-
+       
         if (role === "user") {
             req.shopId = shop._id;
             return next()
@@ -21,7 +21,7 @@ export const setShop = async (req, res, next) => {
         
         
         //Admin
-
+        
        
         const selectedShop = req.headers.shopid || req.params.shopId;
         
@@ -29,6 +29,7 @@ export const setShop = async (req, res, next) => {
         
      
         if (!selectedShop) {
+           
             return res.status(400).json({ message: "Shop not specified" })
         }
 
@@ -42,6 +43,8 @@ export const setShop = async (req, res, next) => {
         }
        
         req.shopId = selectedShop;
+        console.log("Selected shop is ", selectedShop)
+       console.log("Shop Stage Passed")
         next()
     } catch (error) {
         return res.status(500).json({message:"Server Error", error:error.message})

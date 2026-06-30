@@ -7,55 +7,33 @@ import { toast } from 'react-toastify';
 
 
 
+// ─── Regidter User ──────────────────────────────────────────────────────── (AddUserModal.jsx)
 
-
-
-
-
-
-export const useAuth = () => {
+export const useRegister = () => {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
 
-
-
-
-
     // Register mutation
-    const registerMutation = useMutation({
+    const { mutate, isPending } = useMutation({
         mutationFn: async (userData) => {
             const response = await api.post('/auth/register', userData);
             return response.data;
         },
         onSuccess: (data) => {
             toast.success(data.message)
-            // queryClient.setQueryData(['currentUser'], data.user);
-            // navigate('/dashboard');
+            queryClient.invalidateQueries({ queryKey: ['allUsers'] })
+
         },
         onError: (error) => {
-            // console.error('Registration failed:', error);
+            console.error('Registration failed:', error);
             toast.error(error.response?.data?.message)
         },
     });
 
-
-   
     return {
-
-
-
-        registerUser: registerMutation.mutate,
-        registerAsync: registerMutation.mutateAsync,
-        isRegistering: registerMutation.isPending,
-        registerError: registerMutation.isError,
-
-       
-
-        
-    };
-};
-
-
+        mutate, isPending
+    }
+}
 
 
 
@@ -63,22 +41,21 @@ export const useAuth = () => {
 
 export const useCurrentUser = () => {
     const queryClient = useQueryClient();
-    const navigate = useNavigate();
+
 
     // Get current user query
     const { data: user, isLoading, error, refetch, } = useQuery({
         queryKey: ['currentUser'],
         queryFn: async (params) => {
             const response = await api.get('/auth/me');
+            console.log("USer Status Fertched again")
             return response.data.user;
         },
         retry: false,
-        staleTime: 5 * 60 * 1000, // 5 minutes
+        staleTime: 2 * 60 * 1000, // 5 minutes
         refetchOnWindowFocus: false,
-        onError: (error) => {
-            navigate('/login')
-            console.error('Failed to fetch user:', error);
-        },
+        refetchInterval: 3 * 60 * 1000
+
     });
 
     return {
@@ -91,7 +68,7 @@ export const useCurrentUser = () => {
 }
 
 
-// ─── Get Current User ──────────────────────────────────────────────────────── (Login.jsx)
+// ─── User Login ──────────────────────────────────────────────────────── (Login.jsx)
 
 export const useLogin = () => {
     const queryClient = useQueryClient();
@@ -107,9 +84,7 @@ export const useLogin = () => {
             queryClient.setQueryData(['currentUser'], data.user);
             navigate('/dashboard');
         },
-        onError: (error) => {
-            console.error('Login failed:', error);
-        },
+
     });
 
     return {
@@ -119,6 +94,92 @@ export const useLogin = () => {
         loginError: isError,
     }
 }
+
+
+
+// ─── Update Username and Email ──────────────────────────────────────────────────────── ()
+
+export const useUpdateUser = () => {
+    const queryClient = useQueryClient()
+    const { mutate, isPending, isError, mutateAsync } = useMutation({
+        mutationFn: async (userData) => {
+            const response = await api.patch('/auth/update-user', userData);
+            return response.data;
+        },
+        onSuccess: (data) => {
+            toast.success(data.message)
+            queryClient.invalidateQueries({})
+
+        },
+        onError: (error) => {
+            toast.error(error.response?.data?.message)
+            console.error('Update Failed:', error);
+        },
+    });
+    return {
+        updateUserAndEmail: mutate,
+        // loginAsync: mutateAsync,
+        isUpdatingNameAndEmail: isPending,
+        updateNameAndEmailError: isError,
+    }
+}
+
+
+// ─── Update Password ──────────────────────────────────────────────────────── ()
+
+export const useUserPassword = () => {
+    const queryClient = useQueryClient()
+    const { mutate, isPending, isError, mutateAsync } = useMutation({
+        mutationFn: async (userData) => {
+            const response = await api.patch('/auth/update-password', userData);
+            return response.data;
+        },
+        onSuccess: (data) => {
+            toast.success(data.message)
+            queryClient.invalidateQueries({})
+
+        },
+        onError: (error) => {
+            console.error('Update Failed:', error);
+            toast.error(
+                error.response?.data?.message || "Something went wrong"
+            )
+        },
+    });
+    return {
+        updateUserPassword: mutate,
+        isUpdatingPassword: isPending,
+        updatePasswordError: isError,
+    }
+}
+
+
+// ─── Change Password on Login ──────────────────────────────────────────────────────── ()
+
+export const useChangeUserPassword = () => {
+    const queryClient = useQueryClient()
+    const { mutate, isPending, isError } = useMutation({
+        mutationFn: async (userData) => {
+            const response = await api.patch('/auth/change-password', userData);
+            return response.data;
+        },
+        onSuccess: (data) => {
+            toast.success(data.message)
+            queryClient.invalidateQueries({})
+
+        },
+        onError: (error) => {
+            console.error('Update Failed:', error);
+            toast.error(
+                error.response?.data?.message || "Something went wrong"
+            )
+        },
+    });
+
+    return { mutate, isPending }
+
+}
+
 
 
 
@@ -145,4 +206,178 @@ export const useLogout = () => {
         logout: mutate,
         isLoggingOut: isPending
     }
+}
+
+
+//Fetch all users
+
+
+export const useGetAllUsers = ({ page, search, role, shop }) => {
+    const queryClient = useQueryClient();
+
+
+    const { data: users, isLoading, error, refetch, } = useQuery({
+        queryKey: ['allUsers', {
+            page,
+            search: search || '',
+            role: role || '',
+            shop: shop || '',
+        }],
+        queryFn: async () => {
+            const response = await api.get(`/auth/users?page=${page}&search=${search}&role=${role}&shop=${shop}`);
+            return response.data;
+        },
+        staleTime: 5 * 60 * 1000, // 5 minutes
+        refetchOnWindowFocus: false,
+        onError: (error) => {
+            console.error('Failed to fetch user:', error);
+        },
+    });
+
+    return {
+        users,
+        isLoading,
+        error,
+    }
+}
+
+
+
+
+// ─── Fetch User Stats ──────────────────────────────────────────────────────── ()
+export const useGetUserStats = () => {
+    const queryClient = useQueryClient()
+
+    const { data: userStats, isLoading: userStatsLoading, isError } = useQuery({
+        queryKey: ['user-stats'],
+        queryFn: async () => {
+            const response = await api.get('/auth/stats')
+            return response.data
+        },
+        staleTime: 5 * 60 * 1000, // 5 minutes
+        refetchOnWindowFocus: false,
+        onError: (error) => {
+            console.error('Failed to fetch Stats:', error);
+        },
+    })
+
+    return { userStats, userStatsLoading }
+}
+
+
+
+
+
+// ─── Disable User Account ──────────────────────────────────────────────────────── ()
+
+export const useDisableUser = () => {
+    const queryClient = useQueryClient()
+    const { mutate, isPending } = useMutation({
+        mutationFn: async (id) => {
+            const response = await api.patch(`/auth/disable-user/${id}`);
+            return response.data;
+        },
+        onSuccess: (data) => {
+            toast.success(data.message)
+            queryClient.invalidateQueries({ queryKey: ['user-stats'] })
+            queryClient.invalidateQueries({ queryKey: ['allUsers'] })
+
+        },
+        onError: (error) => {
+            toast.error(
+                error.response?.data?.message || "Error Disabling User"
+            )
+        },
+    })
+
+    return { mutate, isPending }
+
+}
+
+
+// ─── Disable User Account ──────────────────────────────────────────────────────── ()
+
+export const useActivateUser = () => {
+    const queryClient = useQueryClient()
+    const { mutate, isPending } = useMutation({
+        mutationFn: async (id) => {
+            const response = await api.patch(`/auth/activate-user/${id}`);
+            return response.data;
+        },
+        onSuccess: (data) => {
+            toast.success(data.message)
+            queryClient.invalidateQueries({ queryKey: ['user-stats'] })
+            queryClient.invalidateQueries({ queryKey: ['allUsers'] })
+
+        },
+        onError: (error) => {
+            toast.error(
+                error.response?.data?.message || "Error Activating User"
+            )
+        },
+    })
+
+    return {
+        mutate, isPending
+
+    }
+
+}
+
+// ─── Admin Chnage User Password ──────────────────────────────────────────────────────── ()
+
+export const useAdminChangepassword = () => {
+    const queryClient = useQueryClient()
+    const { mutate, isPending } = useMutation({
+        mutationFn: async ({ id, newPassword }) => {
+            const response = await api.patch(`/auth/user-password/${id}`, { newPassword });
+            return response.data;
+        },
+        onSuccess: (data) => {
+            toast.success(data.message)
+
+
+        },
+        onError: (error) => {
+            toast.error(
+                error.response?.data?.message || "Error Changing Password"
+            )
+        },
+    })
+
+    return {
+        mutate, isPending
+
+    }
+
+}
+
+
+// ─── Admin Chnage User Password ──────────────────────────────────────────────────────── ()
+
+export const useAdminUpdateUser = () => {
+    const queryClient = useQueryClient()
+    const { mutate, isPending } = useMutation({
+        mutationFn: async ({ id, userData }) => {
+            const response = await api.patch(`/auth/updating-user/${id}`, userData);
+            return response.data;
+        },
+        onSuccess: (data) => {
+            toast.success(data.message)
+            queryClient.invalidateQueries({ queryKey: ['user-stats'] })
+            queryClient.invalidateQueries({ queryKey: ['allUsers'] })
+
+        },
+        onError: (error) => {
+            toast.error(
+                error.response?.data?.message || "Error Updating"
+            )
+        },
+    })
+
+    return {
+        mutate, isPending
+
+    }
+
 }

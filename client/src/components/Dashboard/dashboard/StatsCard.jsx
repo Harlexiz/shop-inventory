@@ -1,48 +1,28 @@
 import React from 'react'
-import {
-    HiOutlineCube,
-    HiOutlineCollection,
-    HiOutlineCurrencyDollar,
-    HiOutlineExclamation,
-    HiArrowNarrowUp,
-    HiArrowNarrowDown,
-    HiOutlineClock,
-    HiChevronRight,
-} from "react-icons/hi";
 
-import { useAuthContext } from '../../../context/AuthContext';
 
-export default function StatsCard({card}) {
-    const { Icon, label, value, change, trend, accent, iconBg, border, trendColor, trendBg } = card;
-    
 
-    
+export default function StatsCard({ card }) {
+    const { Icon, label, value, change,  iconBg, border, trendColor, trendBg } = card;
+
+
+
 
     return (
 
         <div
-            className={`relative bg-white rounded-2xl border ${border} shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden flex flex-col`}
+            className={`relative bg-white  min-h-30 p-4 rounded-2xl shadow-md overflow-hidden`}
         >
-            {/* Accent bar */}
-            <div className={`h-1 w-full `} />
-
-            <div className="p-5 flex flex-col gap-4 flex-1">
-                {/* Icon + Trend */}
-                <div className="flex items-start justify-between">
-                    <div className={`p-2.5 rounded-xl ${iconBg}`}>
-                        <Icon className="text-xl" />
-                    </div>
-                   
-                </div>
-
-                {/* Value + Label */}
-                <div>
-                    <p className="text-2xl font-bold text-slate-800 tracking-tight">
-                        {value}
-                    </p>
-                    <p className="text-sm text-slate-500 mt-0.5">{label}</p>
-                </div>
+            {/* Content */}
+            <div className="relative z-10">
+                <p className="text-gray-500 text-sm">{label}</p>
+                <h2 className="text-2xl font-bold">{value}</h2>
             </div>
+
+            {/* Background Icon */}
+
+            <Icon className={`absolute right-[10px] bottom-[20px] text-7xl ${iconBg} opacity-10`} />
+
         </div>
     );
 }

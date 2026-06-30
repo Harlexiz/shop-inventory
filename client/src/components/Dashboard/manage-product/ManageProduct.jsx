@@ -1,15 +1,8 @@
 import React from 'react'
 import SearchBar from './SearchBar'
-import { FaArrowLeft, FaArrowRight, FaChevronLeft, FaChevronRight, FaFolder, FaPenSquare, FaPlus, FaTrash } from 'react-icons/fa'
+import { FaArrowLeft, FaArrowRight, FaChevronLeft, FaChevronRight, FaPlus} from 'react-icons/fa'
 import {
-    HiOutlineSearch,
-    HiOutlineX,
-    HiOutlinePlus,
-    HiOutlineTag,
-    HiOutlineAdjustments,
-    HiOutlineSortAscending,
-    HiOutlineChevronDown,
-    HiOutlineFilter,
+    HiOutlineTag,   
     HiOutlineCube,
     HiSelector
 } from "react-icons/hi";
@@ -18,19 +11,26 @@ import StockBadge from '../../../utils/StockBadge'
 import { useState } from 'react'
 import ManageStockModal from './ManageStockModal'
 import { useGetAllProducts } from '../../../hooks/productHooks'
-import { useAuthContext } from '../../../context/AuthContext'
+
 import fmt from '../../../utils/fmt.js'
 import useDebounce from '../../../utils/debounce.js'
 import FilterSelect from './FilterSelect.jsx';
 import { useEffect } from 'react';
 import ProductTable from './ProductTable.jsx';
+import EditProductModal from './EditProductModal.jsx';
+import DeleteProductModal from './DeleteProductModal.jsx';
+import { getPages } from '../../../utils/getPage.js';
+import Loader from '../../../utils/Loader.jsx';
+import { useShopContext } from '../../../context/ShopContext.jsx';
 
 
 const cate = [
     { label: "All Categories", value: '' },
-    { label: "Electronics", value: "Electronics" },
+    { label: "Electronics", value: 'Electronics' },
+    { label: "Groceries", value: "Groceries" },
     { label: "Clothing", value: "Clothing" },
-    { label: "Furniture", value: "Furniture" },
+    { label: "Home", value: "Home" },
+    { label: "Beauty", value: "Beauty" },
 ]
 
 
@@ -52,33 +52,11 @@ const SORT_OPTIONS = [
 
 ];
 
-const mySort = [
-
-]
-
-
-
-function getPages(currentPage, totalPages) {
-    if (totalPages <= 3) return Array.from({ length: totalPages }, (_, i) => i + 1);
-
-    const pages = [];
-    pages.push(1); // Always show first page
-
-    if (currentPage > 3) pages.push('...');
-
-    const start = Math.max(2, currentPage - 1);
-    const end = Math.min(totalPages - 1, currentPage + 1);
-    for (let i = start; i <= end; i++) pages.push(i);
-
-    if (currentPage < totalPages - 2) pages.push('...');
-    pages.push(totalPages);
-
-    return pages;
-}
-
 
 
 export default function ManageProduct() {
+
+
     //Pagination page
     const [page, setPage] = useState(1)
 
@@ -88,31 +66,42 @@ export default function ManageProduct() {
 
 
     const debounceQuery = useDebounce(search, 500)
-    console.log(debounceQuery.length)
 
     const [category, setCategory] = useState({ label: "All Categories", value: "" });
     const [stock, setStock] = useState({ label: "All", value: '' });
     const [sort, setSort] = useState({ label: "Default", value: '' });
 
 
-    console.log("Current Category is", category)
 
-    useEffect(() => { // This ensures the results are returned starts from page 1
+
+    useEffect(() => { // This ensures the results  returned starts from page 1
         setPage(1);
     }, [search, category, stock, sort]);
 
     // State to set the product i want to manage
     const [managingProduct, setManagingProduct] = useState(null);
 
+    // State to set the product i want to edit
+    const [editingProduct, setEditingProduct] = useState(null)
+
+    const [deleteProduct, setDeleteProduct] = useState(false)
+    const [productToDeleteID, setProductToDeleteID] = useState(null)
+
+    const closeDelete = () => {
+        setDeleteProduct(false);
+        setProductToDeleteID(null)
+    }
 
 
+    
 
-    const { currentShop } = useAuthContext()
+    const { currentShop } = useShopContext()
+  
 
     //Fetch products from server
 
-    const {getProducts, getProductsError, getProductsLoading} = useGetAllProducts({
-        currentShop: currentShop?._id, 
+    const { getProducts, getProductsError, getProductsLoading } = useGetAllProducts({
+        currentShop: currentShop?._id,
         page,
         search: debounceQuery,
         category: category.value,
@@ -177,11 +166,16 @@ export default function ManageProduct() {
                     {getProductsLoading ?
 
                         (
-                            <p>Loading...</p>
+                            <Loader />
                         ) :
 
                         (
-                           <ProductTable  productData={getProducts?.data} setManagingProduct={setManagingProduct} />
+                            <ProductTable productData={getProducts?.data}
+                                setManagingProduct={setManagingProduct}
+                                setEditingProduct={setEditingProduct}
+                                setDeleteProduct={setDeleteProduct}
+                                setDeleteID={setProductToDeleteID}
+                            />
                         )}
 
 
@@ -228,7 +222,8 @@ export default function ManageProduct() {
 
 
 
-            {/*Modal */}
+            {/*Modal: NB: I should have used useCallback but i did not bcos the component was conditinally rendered */}
+
             {managingProduct && (
                 <ManageStockModal
                     product={managingProduct}
@@ -236,6 +231,25 @@ export default function ManageProduct() {
 
                 />
             )}
+            {/*Edit Product */}
+            {editingProduct && (
+                <EditProductModal
+                    product={editingProduct}
+                    onClose={() => setEditingProduct(null)}
+                    currentShop={currentShop?._id}
+                />
+            )}
+
+            {/*Delete product */}
+            {
+                deleteProduct && (
+                    <DeleteProductModal
+                        closeDelete={closeDelete}
+                        productID={productToDeleteID}
+                        currentShop={currentShop?._id}
+                    />
+                )
+            }
 
         </div>
     )

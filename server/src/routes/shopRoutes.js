@@ -1,9 +1,8 @@
 import express from 'express'
 import { protect } from '../middlewares/auth.js'
 import { isAdmin } from '../middlewares/isAdmin.js'
-import { createShop, getAllShops } from '../controllers/shopController.js'
+import { createShop, getAllShops, getStats} from '../controllers/shopController.js'
 import { setShop } from '../middlewares/setShop.js'
-import { getStats } from '../controllers/userController.js'
 
 const shopRouter = express.Router()
 
@@ -20,7 +19,9 @@ shopRouter.post('/create-shop', protect, isAdmin, createShop)
  //@route GET /api/auth/get-stats
  //@access Private
 
- shopRouter.get('/get-stats/:shopId', protect, setShop, getStats);
+shopRouter.get('/get-stats', protect, setShop, getStats);
+
+
 
  //@desc Fetch all shops
  //@desc Admin fetches all shops

@@ -1,13 +1,14 @@
 import React, { useEffect, useRef } from 'react'
 import { useStockHistory } from '../../../hooks/stockHooks'
-import { useAuthContext } from '../../../context/AuthContext'
 import HistoryCard from './HistoryCard'
+import Loader  from '../../../utils/Loader.jsx'
+import { useShopContext } from '../../../context/ShopContext.jsx'
 
 export default function StockHistory() {
-    const { currentShop } = useAuthContext()
-   
+    const { currentShop } = useShopContext()
 
-    const stockHistory = useStockHistory({currentShop: currentShop?._id})
+
+    const stockHistory = useStockHistory({ currentShop: currentShop?._id })
 
     // Flatten all pages into one array
     const rows = stockHistory.data?.pages.flatMap(page => page.data) ?? [];
@@ -32,10 +33,7 @@ export default function StockHistory() {
     }, [rows.length, stockHistory.hasNextPage, stockHistory.isFetchingNextPage, stockHistory.fetchNextPage])
 
 
-    if (stockHistory.isLoading) {
-        return <p className="text-center text-gray-400 py-10">Loading...</p>;
-    }
-
+   
     if (stockHistory.isError) {
         return <p className="text-center text-red-500 py-10">{stockHistory.error.message}</p>;
     }
@@ -44,19 +42,29 @@ export default function StockHistory() {
         <>
             <div className='mb-8'>
                 <h1 className='text-xl   font-semibold'> Stock History</h1>
-               
+
             </div>
 
-            <div>
-                {rows.map((row, index) => {
-                    const isLast = index === lastIndex
-                    return (
-                        <div key={row._id} ref={isLast ? sentinelRef : null} className='mb-4'>
-                            <HistoryCard item={row} />
-                        </div>
-                    )
-                })}
-            </div>
+            {stockHistory.isLoading ?
+                (
+                    <Loader message={"stock history"} />
+                ) :
+                (
+                    <div>
+                        {rows.map((row, index) => {
+                            const isLast = index === lastIndex
+                            return (
+                                <div key={row._id} ref={isLast ? sentinelRef : null} className='mb-4'>
+                                    <HistoryCard item={row} />
+                                </div>
+                            )
+                        })}
+                    </div>
+
+                )}
+
+
+
 
             {/* Loading spinner while fetching next page */}
             {stockHistory.isFetchingNextPage && (

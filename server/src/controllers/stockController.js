@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { productModel } from "../models/productModel.js";
 import { stockModel } from "../models/stockModel.js";
 
@@ -10,7 +11,7 @@ export async function manageStock(req, res) {
         //Get user name
         const username = req.user.name
         const { action, quantity, note } = req.body;
-        console.log(action, quantity, note)
+
         if (!action || !quantity) {
             return res.status(400).json({ message: "Action and quantity are required" })
         }
@@ -20,9 +21,11 @@ export async function manageStock(req, res) {
 
         const product = await productModel.findOne({ shopId: selectedShop, _id: productId })
 
-        if (!product) {
+        if (!product || product.isDeleted) {
             return res.status(404).json({ message: "Product not found" })
         };
+
+
 
         const qtyToChange = parseInt(quantity);
         if (isNaN(qtyToChange) || qtyToChange <= 0) {
@@ -75,6 +78,7 @@ export async function manageStock(req, res) {
 export async function getRecentActivity(req, res) {
     try {
         // Get Shop from Middleware
+
         const selectedShop = req.shopId
         const recentActivities = await stockModel.find({ shopId: selectedShop }).limit(5).sort({ createdAt: -1 }).populate('productId', 'productName')
         return res.status(200).json({ message: " Fetched Recent Activities", data: recentActivities })
@@ -92,7 +96,7 @@ export async function getShopHistory(req, res) {
         const selectedShop = req.shopId
         const page = Math.max(1, parseInt(req.query.page) || 1);
         const limit = Math.max(1, parseInt(req.query.limit) || 5);
-        console.log("The limit is ", limit)
+
         const skip = (page - 1) * limit;
 
         const [totalStockHistory, myStocks] = await Promise.all([
@@ -101,18 +105,65 @@ export async function getShopHistory(req, res) {
                 .sort({ createdAt: -1 })          // newest first
                 .skip(skip)
                 .limit(limit).populate('productId', 'productName')
-               
+
         ])
         res.status(200).json({
             data: myStocks,
-            pagination:{
+            pagination: {
                 page,
                 limit,
                 totalStockHistory,
-                has_next: (skip + limit) < totalStockHistory  
+                has_next: (skip + limit) < totalStockHistory
             }
         })
     } catch (error) {
-       return res.status(500).json({ message: error.message })
+        return res.status(500).json({ message: error.message })
+    }
+}
+
+
+
+//Get stock Movement data 
+
+export async function getChartData(req, res) {
+    try {
+        console.log("we don start")
+
+        const selectedShop = req.shopId
+        const matchStage = {
+            action: { $in: ["sale", "restock", "damage"] },
+        };
+
+        if (selectedShop) {
+            matchStage.shopId = new mongoose.Types.ObjectId(selectedShop);
+        }
+
+        console.log("Selcted shop ", selectedShop)
+
+        const results = await stockModel.aggregate([
+            { $match: matchStage },
+            {
+                $group: {
+                    _id: "$action",
+                    count: { $sum: 1 },
+
+                },
+            },
+        ]);
+
+        const summary = { sale: 0, restock: 0, damage: 0 };
+
+        console.log("Results s ", results)
+
+        results.forEach(({ _id, count }) => {
+            if (_id in summary) {
+                summary[_id] = count; // swap to `count` if you want number of records instead
+            }
+        });
+
+        return res.status(200).json({ message: "Charts results returned succesfully", data: summary })
+
+    } catch (error) {
+        return res.status(500).json({ message: error.message })
     }
 }

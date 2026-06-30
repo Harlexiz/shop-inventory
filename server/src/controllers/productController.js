@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { productModel } from "../models/productModel.js";
 import { stockModel } from "../models/stockModel.js";
 
@@ -9,16 +10,17 @@ export async function addProduct(req, res) {
 
     try {
         //Get shopId from middleware
-
+       
         const selectedShop = req.shopId
-
+    
 
         //Get Products Variables
         const { productName, quantity, unitPrice, category, lowstockThreshold } = req.body;
+        console.log(req.body)
         if (!productName || !quantity || !unitPrice || !category || !lowstockThreshold) {
             return res.status(401).json({ messaage: "Incomplete fields" })
         }
-
+       
         //Proceed to create product and add to shop
 
         const inventoryValue = Number(unitPrice) * Number(quantity)
@@ -34,7 +36,7 @@ export async function addProduct(req, res) {
         })
 
         await newProduct.save();
-         console.log("Process Completed")
+
 
         // Save Action In stock history
         const newHistory = await stockModel.create({
@@ -57,7 +59,38 @@ export async function addProduct(req, res) {
 
 // Delete Product
 
+export async function deleteProduct(req, res) {
+    // Middleware: protect, user must be admin
+    try {
 
+        // Get Product ID
+        const { productID } = req.params
+
+
+        const product = await productModel.findById(productID)
+        if (!product) {
+            return res.status(404).json({
+                message: "Product not found",
+            });
+        }
+        // await product.deleteOne();
+
+        product.isDeleted = true;
+        product.deletedAt = new Date();
+        product.deletedBy = req.user._id
+
+        await product.save()
+        // No neeed to add in stock history (My choice)
+
+        return res.status(200).json({
+            success: true,
+            message: "Product deleted successfully",
+        });
+
+    } catch (error) {
+        return res.status(500).json({ message: "Server Error", error: error.message })
+    }
+}
 
 
 
@@ -67,7 +100,11 @@ export async function addProduct(req, res) {
 
 export async function getAllProducts(req, res) {
     try {
-        console.log("Yeah we are here ")
+
+
+
+
+        console.log("Fetching all products")
         //Get shopId from middleware
         const selectedShop = req.shopId
 
@@ -78,7 +115,7 @@ export async function getAllProducts(req, res) {
             sort
         } = req.query;
 
-        console.log("My Query is ", req.query)
+
         const page = parseInt(req.query.page)
         const limit = 5
         const skip = (page - 1) * limit
@@ -86,6 +123,7 @@ export async function getAllProducts(req, res) {
         // Build Query
         const query = {
             shopId: selectedShop,
+            isDeleted: false // enusres we dont fetch products that have been deleted.
         };
 
 
@@ -153,7 +191,7 @@ export async function getAllProducts(req, res) {
                 sortOption = { createdAt: -1, _id: -1 };
         }
 
-        console.log("Query before search", query)
+
 
 
         const totalProducts = await productModel.countDocuments(query)
@@ -187,37 +225,56 @@ export async function getAllProducts(req, res) {
 }
 
 
-//Search Products
-export const searchProducts = async (req, res) => {
+
+
+// Edit Product
+
+export async function editProduct(req, res) {
     try {
+
+        //Receive Variables
+
+        const { productName, unitPrice, lowstockThreshold, category } = req.body
+
+
+
+
+        const { productID } = req.params
+
+        if (!mongoose.Types.ObjectId.isValid(productID)) {
+            return res.status(400).json({
+                message: "Invalid product ID"
+            })
+        }
+
         const selectedShop = req.shopId
-        const q = req.query.q || '';
-        const page = parseInt(req.query.page) || 1;
-        const limit = 5
-        const skip = (page - 1) * limit;
 
-        const query = {
-            shopId: selectedShop,
-            productName: { $regex: q, $options: 'i' }, // case-insensitive
-        };
-
-        const totalProducts = await productModel.countDocuments(query);
-        const products = await productModel.find(query)
-            .skip(skip)
-            .limit(limit)
-            .sort({ createdAt: -1 });
-
-        return res.status(200).json({
-            message: 'Search results',
-            data: products,
-            pagination: {
-                totalProducts,
-                page,
-                limit,
-                totalPages: Math.ceil(totalProducts / limit),
+        const product = await productModel.findOne(
+            {
+                _id: productID,
+                shopId: selectedShop
             }
-        });
+        )
+
+        if (!product) {
+            return res.status(404).json({
+                message: "Product not found or not authorized"
+            })
+        }
+
+        const inventoryValue = Number(unitPrice) * Number(product.quantity)
+        const updatedData = { productName, unitPrice, lowstockThreshold, category, inventoryValue }
+
+        Object.assign(product, updatedData)
+        await product.save()
+
+        return res.status(204).json({ message: "Product updated successfully" })
+
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.log(error.message)
+        return res.status(500).json({ messaage: "Server Error", error: error.message })
     }
-};
+
+
+}
+

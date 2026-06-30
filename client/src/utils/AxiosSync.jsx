@@ -2,10 +2,14 @@ import React from 'react'
 
 import { useEffect } from 'react'
 import api from '../api/axiosApi'
-import { useAuthContext } from '../context/AuthContext'
+
+import { useCurrentUser } from '../hooks/authHooks'
+import { useShopContext } from '../context/ShopContext'
 
 export default function AxiosSync() {
-    const {user, currentShop} = useAuthContext()
+    const {user} = useCurrentUser()
+    const {currentShop} = useShopContext()
+    
 
     useEffect(()=>{
         if(user?.role === 'admin' && currentShop){

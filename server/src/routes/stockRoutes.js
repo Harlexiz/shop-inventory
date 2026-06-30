@@ -1,7 +1,7 @@
 import express from 'express'
 import { protect } from '../middlewares/auth.js'
 import { setShop } from '../middlewares/setShop.js'
-import { getRecentActivity, getShopHistory, manageStock } from '../controllers/stockController.js'
+import { getChartData, getRecentActivity, getShopHistory, manageStock } from '../controllers/stockController.js'
 
 const stockRouter = express.Router()
 
@@ -29,5 +29,12 @@ stockRouter.get('/recent-activities', protect, setShop, getRecentActivity)
 //@acces Private
 
 stockRouter.get('/stock-history', protect, setShop, getShopHistory)
+
+
+//@Method GET
+//@desc // Get Chart results
+// @access Private
+
+stockRouter.get('/get-charts', protect, setShop, getChartData)
 
 export default stockRouter

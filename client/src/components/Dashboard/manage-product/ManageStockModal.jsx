@@ -1,8 +1,8 @@
 import React from 'react'
 import { useState } from 'react';
 import { useManageStock} from '../../../hooks/stockHooks.js';
-import { useAuthContext } from '../../../context/AuthContext';
-
+import {createPortal} from 'react-dom'
+import { useShopContext } from '../../../context/ShopContext.jsx';
 
 const actions = [
     { type: "sale", label: "Sale", color: "#dc2626", bg: "#fef2f2", border: "#fecaca", effect: "decrease" },
@@ -27,7 +27,7 @@ export default function ManageStockModal({ product, onClose }) {
     
 
     
-    const { currentShop } = useAuthContext()
+    const { currentShop } = useShopContext()
     
     const {manageStock, manageStockPending} = useManageStock({currentShop: currentShop?._id, productId: product._id})
 
@@ -75,7 +75,11 @@ export default function ManageStockModal({ product, onClose }) {
         }
         console.log(formData)
 
-        manageStock(formData)
+        manageStock(formData , {
+            onSettled: ()=>{
+                onClose();
+            }
+        })
 
 
     }
@@ -83,7 +87,7 @@ export default function ManageStockModal({ product, onClose }) {
 
     // Active Configuration
     const activeCfg = actions.find((action) => action.type === actionType);
-    return (
+    return createPortal (
         <div style={{ position: "fixed", inset: 0, background: "rgba(15,15,15,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 20 }}
             onClick={(e) => e.target === e.currentTarget && onClose()}>
             <div style={{ background: "#fff", borderRadius: 16, width: "100%", maxWidth: 480, boxShadow: "0 24px 64px rgba(0,0,0,0.15)", overflow: "hidden" }}>
@@ -189,7 +193,7 @@ export default function ManageStockModal({ product, onClose }) {
 
                 </div>
             </div>
-        </div>
+        </div>, document.body
     );
 }
 

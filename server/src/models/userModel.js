@@ -41,6 +41,16 @@ const userSchema = new mongoose.Schema({
         
     },
 
+    mustChangePassword:{
+        type: Boolean,
+        default: true // On first login, user must change password
+    },
+
+    isActive:{
+        type: Boolean,
+        default: true
+    },
+
     resetPasswordToken: {
         type: String
     },

@@ -4,32 +4,40 @@ import {
     HiOutlineCollection,
     HiOutlineCurrencyDollar,
     HiOutlineExclamation,
-    HiArrowNarrowUp,
-    HiArrowNarrowDown,
-    HiOutlineClock,
-    HiChevronRight,
+
 } from "react-icons/hi";
 import StatsCard from './StatsCard';
 import RecentActivityTable from './RecentActivity';
 import { Link } from 'react-router-dom';
 import { useShopStats } from '../../../hooks/productHooks';
-import { useAuthContext } from '../../../context/AuthContext';
 import fmt from '../../../utils/fmt.js';
 import SwitchShop from '../SwitchShop.jsx';
 import { FaHome } from 'react-icons/fa';
+import { useCurrentUser } from '../../../hooks/authHooks.js';
+import { useShopContext } from '../../../context/ShopContext.jsx';
+import PieChart from './PieChart.jsx';
+
 
 
 
 export default function Dashboard() {
 
-    const { user, shops, currentShop } = useAuthContext()
 
-    console.log("Dashborad current shop is ", currentShop)
+
+    const { user } = useCurrentUser()
+
+    const { shops, currentShop, setCurrentShop } = useShopContext()
+
+
+
 
     // Fetch Stats 
 
 
     const { stats, isLoading } = useShopStats({ currentShop: currentShop?._id })
+
+
+    console.log("Stats shown ", stats)
 
 
     const statCards = [
@@ -111,7 +119,7 @@ export default function Dashboard() {
                                 </div>
                                 <div className="flex flex-col items-start">
                                     <span className="text-[10px] text-gray-400 leading-none">Current shop</span>
-                                    <span className="text-sm font-medium text-white leading-tight mt-0.5">
+                                    <span className="text-xs md:text-sm font-medium text-white leading-tight mt-0.5">
                                         {currentShop?.name}
                                     </span>
                                 </div>
@@ -130,15 +138,22 @@ export default function Dashboard() {
             {/* ── Stat Cards Grid ── */}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {isLoading ? (
-                    <p>Stats Loading....</p>
-                )
-                    :
-                    (
-                        statCards.map((card) => (
-                            <StatsCard key={card.id} card={card} />
-                        ))
-                    )}
+                {statCards.map((card) => (
+                    <StatsCard key={card.id} card={card} />
+                ))}
+
+            </div>
+
+            {/*Charts */}
+
+            <div className=' my-10  flex flex-col xl:flex-row'>
+                <div className=' flex-2 bg-slate-800 flex items-center justify-center'>
+                   <h1 className='text-5xl text-white'>Bar Chart</h1>
+                </div>
+
+               <div className='flex-1'>
+                 <PieChart  shopID = {currentShop?._id} />
+               </div>
 
             </div>
 

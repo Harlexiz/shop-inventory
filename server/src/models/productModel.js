@@ -5,13 +5,13 @@ const productSchema = new mongoose.Schema({
     productName: {
         type: String,
         required: true,
-        
+
     },
-    shopId:{
+    shopId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Shop'
     },
-    quantity:{
+    quantity: {
         type: Number,
         required: true,
     },
@@ -19,19 +19,32 @@ const productSchema = new mongoose.Schema({
         type: Number,
         required: true
     },
-    category:{
+    category: {
         type: String
     },
-    lowstockThreshold:{
-       type: Number,
-       required: true
-    },
-    inventoryValue:{
+    lowstockThreshold: {
         type: Number,
         required: true
-    }
-    
-}, {timestamps: true})
+    },
+    inventoryValue: {
+        type: Number,
+        required: true
+    },
+    isDeleted: {
+        type: Boolean,
+        default: false
+    },
+    deletedAt: {
+        type: Date,
+        default: null
+    },
+    deletedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+    },
+
+}, { timestamps: true })
 
 
 export const productModel = mongoose.model("Product", productSchema)

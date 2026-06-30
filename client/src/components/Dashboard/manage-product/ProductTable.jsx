@@ -3,7 +3,7 @@ import StockBadge from '../../../utils/StockBadge'
 import { FaPenSquare, FaTrash } from 'react-icons/fa'
 import fmt from '../../../utils/fmt.js'
 
-export default function ProductTable({productData, setManagingProduct}) {
+export default function ProductTable({productData, setManagingProduct, setEditingProduct, setDeleteProduct, setDeleteID}) {
     return (
 
         <table style={{ width: "100%", borderCollapse: "collapse" }} >
@@ -66,12 +66,16 @@ export default function ProductTable({productData, setManagingProduct}) {
                                             Manage Stock
                                         </button>
                                         <button
+                                          onClick={()=>setEditingProduct(product)}
                                             className="action-btn"
                                             style={{ background: "#fff", color: "#64748b", borderColor: "#e2e8f0" }}
                                         >
                                             <FaPenSquare />
                                         </button>
-                                        <button className=''>
+                                        <button className='cursor-pointer' onClick={()=>{
+                                            setDeleteProduct(true),
+                                            setDeleteID(product._id)
+                                        }}>
                                             <FaTrash />
                                         </button>
                                     </div>
